@@ -1,4 +1,5 @@
 import Types "types";
+import TrackAccess "trackAccess";
 import Principal "mo:base/Principal";
 import List "mo:base/List";
 import Text "mo:base/Text";
@@ -1785,8 +1786,11 @@ persistent actor {
     #ok(newTrack);
   };
 
-  public query func getTrack(id : Text) : async ?Types.Track {
-    tracksById.get(id);
+  public query (msg) func getTrack(id : Text) : async ?Types.Track {
+    switch (tracksById.get(id)) {
+      case (?track) { if (TrackAccess.visible(msg.caller, track)) ?track else null };
+      case null null;
+    };
   };
 
   type TrackFilter = {
@@ -1795,11 +1799,12 @@ persistent actor {
   };
 
   // Pagination: page is zero-based. pageSize == 0 returns an empty list.
-  public query func getTracks(filter : TrackFilter, page : Nat, pageSize : Nat) : async [Types.Track] {
+  public query (msg) func getTracks(filter : TrackFilter, page : Nat, pageSize : Nat) : async [Types.Track] {
     if (pageSize == 0) { [] } else {
       let filteredArr = List.toArray(List.filter<Types.Track>(
         tracks,
         func(track : Types.Track) : Bool {
+          if (not TrackAccess.visible(msg.caller, track)) return false;
           switch (filter) {
             case (#user(principal)) { track.createdBy == principal };
             case (#group(groupId)) {

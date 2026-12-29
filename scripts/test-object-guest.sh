@@ -50,3 +50,6 @@ dfx canister install backend --mode upgrade --wasm-memory-persistence keep
 dfx canister call backend getCheckPointsByTrackId "(\"$object_id\")" --query | grep -q 'Participant'
 dfx --identity guest-relay canister call backend submitGuestCheckin "$payload" | grep -q 'disabled'
 echo 'Read-only guest ACL integration tests passed.'
+
+# Reuse the disposable backend and identities for track visibility checks.
+bash scripts/test-track-access.sh
